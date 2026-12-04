@@ -9,6 +9,8 @@ repos:
     -   id: check-yaml
     -   id: check-json
     -   id: check-merge-conflict
+        # The hook checks only during a merge, so it checks nothing in CI.
+        args: [--assume-in-merge]
     -   id: check-added-large-files
 
 -   repo: https://github.com/renovatebot/pre-commit-hooks
