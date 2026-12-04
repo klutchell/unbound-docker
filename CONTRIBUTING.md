@@ -156,26 +156,32 @@ git log --oneline -- Dockerfile | grep -iE "bump unbound|update unbound" | head 
 ## Tagging a release (maintainers only)
 
 This section applies to repository maintainers. Contributors do not need to tag
-releases — the maintainer will tag once your bump PR is merged.
+releases. A workflow tags the release when your bump PR merges.
 
-Every published image comes from a git tag `vX.Y.Z+YYYYMMDD` on a content commit.
-The date makes each tag unique, so a git tag never moves.
+Every published image comes from a git tag `vX.Y.Z+YYYYMMDDHHMMSS` on a content
+commit. `X.Y.Z` is the upstream Unbound version. The UTC timestamp makes each
+tag unique, so a git tag never moves.
 
 > **Automated:** The [`Tag Unbound release`](.github/workflows/tag-release.yml)
 > workflow creates the tag (an unsigned annotated tag) when one of these happens:
 >
-> - A PR that changes `UNBOUND_VERSION` merges. The workflow re-verifies the
->   pinned SHA256 against the upstream tarball first.
-> - A PR that changes `FROM alpine` merges.
-> - A maintainer uses **Run workflow** on `main`, for example for a package fix
->   that ships between Alpine point releases.
-> - The schedule runs on the 1st and the 15th of each month, so rebuilt images
->   pick up Alpine package fixes.
+> - A PR that changes `UNBOUND_VERSION` or `UNBOUND_SHA256` merges. The workflow
+>   first checks that the PR changes only `Dockerfile` and
+>   `unbound.conf.example`, and re-verifies the pinned SHA256 against the
+>   upstream tarball.
+> - A PR that changes `FROM alpine` merges, for example an Alpine bump from
+>   Renovate. Renovate waits 3 days after an `alpine` digest push before it
+>   opens the PR (see [`renovate.json`](.github/renovate.json)).
+> - A maintainer uses **Run workflow** on `main`. This republishes the last PR
+>   build under a new tag. It does not rebuild the image.
+>
+> A merged PR from a fork gets no secrets, so the workflow skips it. Use **Run
+> workflow** on `main` after the merge.
 
-Flowzone publishes `vX.Y.Z-YYYYMMDD`, `X.Y.Z`, and `latest` from the tag. Then
-[`Retag Unbound release`](.github/workflows/retag-release.yml) points the
-`vX.Y.Z` image tag at the same digest. Pin `vX.Y.Z-YYYYMMDD` for an image that
-never changes.
+Flowzone publishes `vX.Y.Z-YYYYMMDDHHMMSS`, `X.Y.Z`, and `latest` from the tag.
+Then [`Retag Unbound release`](.github/workflows/retag-release.yml) points the
+`vX.Y.Z` image tag at the same digest. Pin `vX.Y.Z-YYYYMMDDHHMMSS` for an image
+that never changes.
 
 To tag by hand, tag the **content commit** (for example the "Bump Unbound to
 X.Y.Z" commit), not the merge commit GitHub creates on top.
@@ -186,10 +192,10 @@ git fetch origin
 git log origin/main -3 --format='%H %s'
 
 # Create a signed, annotated tag with the tag name as the message body
-git tag -s vX.Y.Z+YYYYMMDD -m "vX.Y.Z+YYYYMMDD" <content-commit-sha>
+git tag -s vX.Y.Z+YYYYMMDDHHMMSS -m "vX.Y.Z+YYYYMMDDHHMMSS" <content-commit-sha>
 
 # Push the tag
-git push origin vX.Y.Z+YYYYMMDD
+git push origin vX.Y.Z+YYYYMMDDHHMMSS
 ```
 
 Tags created before this scheme are plain `vX.Y.Z`.
