@@ -7,6 +7,7 @@ name: Tag Unbound release
 # - a merged PR that changes UNBOUND_VERSION (new release)
 # - a merged PR that changes `FROM alpine` (rebuild)
 # - Run workflow on main (rebuild for a package fix between Alpine point releases)
+# - a schedule on the 1st and 15th of each month (rebuild for Alpine package fixes)
 
 on:
   pull_request:
@@ -14,6 +15,9 @@ on:
     branches: [main]
     paths: [Dockerfile]
   workflow_dispatch:
+  schedule:
+    # GitHub cron cannot count "every 2 weeks", so run on the 1st and 15th.
+    - cron: "0 6 1,15 * *"
 
 permissions:
   contents: read
@@ -23,6 +27,7 @@ jobs:
   tag:
     if: |
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'schedule' ||
       github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
     steps:
@@ -40,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "tag=true" >> "$GITHUB_OUTPUT"
             echo "version_changed=false" >> "$GITHUB_OUTPUT"
             exit 0

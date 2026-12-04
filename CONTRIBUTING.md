@@ -169,6 +169,8 @@ The date makes each tag unique, so a git tag never moves.
 > - A PR that changes `FROM alpine` merges.
 > - A maintainer uses **Run workflow** on `main`, for example for a package fix
 >   that ships between Alpine point releases.
+> - The schedule runs on the 1st and the 15th of each month, so rebuilt images
+>   pick up Alpine package fixes.
 
 Flowzone publishes `vX.Y.Z-YYYYMMDD`, `X.Y.Z`, and `latest` from the tag. Then
 [`Retag Unbound release`](.github/workflows/retag-release.yml) points the
