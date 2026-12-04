@@ -40,4 +40,5 @@ repos:
     # `gitleaks-docker` is not used because its image reference carries no tag.
     -   id: gitleaks
         # The default entry scans staged changes only, so it scans nothing in CI.
-        entry: gitleaks dir --redact --verbose .
+        # `gitleaks dir` does not read .gitignore, so scan a copy of the git index.
+        entry: sh -c 'd=$(mktemp -d) && trap "rm -rf \"$d\"" EXIT && git checkout-index -a --prefix="$d/" && cd "$d" && gitleaks dir --redact --verbose .'
