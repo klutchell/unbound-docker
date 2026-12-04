@@ -119,11 +119,12 @@ People _love_ thorough bug reports. I'm not even kidding.
 
 ## Packaging new Unbound releases
 
-> **Automated:** The [`Bump Unbound`](.github/workflows/bump-unbound.yml) workflow runs
-> weekly (and on demand via **Run workflow**). It detects new upstream releases, updates
-> the `ARG` fields below, regenerates the example config, sanity-builds the image, and
-> opens a `Bump Unbound to X.Y.Z` PR for review. The manual steps below are the fallback
-> for out-of-band bumps or when you want to drive it by hand.
+> **Automated:** The [`Bump Unbound`](.github/workflows/bump-unbound.yml)
+> workflow runs weekly (and on demand via **Run workflow**). It detects new
+> upstream releases, updates the `ARG` fields below, regenerates the example
+> config, sanity-builds the image, and opens a `Bump Unbound to X.Y.Z` PR for
+> review. The manual steps below are the fallback for out-of-band bumps or when
+> you want to drive it by hand.
 
 1. In your working copy, create a new branch if you haven't already, and update
    the following fields in the [Dockerfile](Dockerfile) with the new version and
@@ -150,7 +151,8 @@ People _love_ thorough bug reports. I'm not even kidding.
 For the current pattern, see recent commits touching the Unbound `ARG` lines:
 
 ```bash
-git log --oneline -- Dockerfile | grep -iE "bump unbound|update unbound" | head -5
+git log --oneline -- Dockerfile |
+  grep -iE "bump unbound|update unbound" | head -5
 ```
 
 ## Tagging a release (maintainers only)

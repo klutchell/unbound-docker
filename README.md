@@ -39,7 +39,10 @@ docker run --name unbound \
 The cache DB module was compiled into daemon, but is disabled by default. To
 enable this module, follow this steps:
 
-- You will need a Redis-protocol-compatible backend (e.g. Redis or Valkey) running and reachable from the Unbound container; see [examples/redis](https://github.com/klutchell/unbound-docker/tree/main/examples/redis) for a full docker-compose example;
+- You will need a Redis-protocol-compatible backend (e.g. Redis or Valkey)
+  running and reachable from the Unbound container; see
+  [examples/redis](https://github.com/klutchell/unbound-docker/tree/main/examples/redis)
+  for a full docker-compose example;
 - Create a `cachedb.conf` under your custom configuration directory `/path/to/config/custom.conf.d`;
 - Add a `server` directive with module configuration to enable `cachedb` module;
 - Add a `cachedb` directive with Valkey (Redis-compatible) credentials;
