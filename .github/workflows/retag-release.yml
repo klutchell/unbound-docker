@@ -1,7 +1,7 @@
 name: Retag Unbound release
 
-# Flowzone publishes vX.Y.Z-YYYYMMDD and X.Y.Z from a vX.Y.Z+YYYYMMDD tag, but not
-# vX.Y.Z. This points vX.Y.Z at the same image after Flowzone succeeds.
+# Flowzone publishes vX.Y.Z-YYYYMMDDHHMMSS and X.Y.Z from a vX.Y.Z+YYYYMMDDHHMMSS tag,
+# but not vX.Y.Z. This workflow points vX.Y.Z at the same image after Flowzone succeeds.
 
 on:
   workflow_run:
@@ -28,8 +28,8 @@ jobs:
           GIT_TAG: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
-          if ! grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+\+[0-9]{8}$' <<< "$GIT_TAG"; then
-            echo "::error::'${GIT_TAG}' is not a vX.Y.Z+YYYYMMDD release tag"
+          if ! grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+\+[0-9]{14}$' <<< "$GIT_TAG"; then
+            echo "::error::'${GIT_TAG}' is not a vX.Y.Z+YYYYMMDDHHMMSS release tag"
             exit 1
           fi
           version_tag="${GIT_TAG%%+*}"
@@ -62,14 +62,25 @@ jobs:
           BARE: ${{ steps.tags.outputs.bare }}
         run: |
           set -euo pipefail
+          failed=0
           for image in $IMAGES; do
-            source_digest=$(crane digest "${image}:${SOURCE}")
-            bare_digest=$(crane digest "${image}:${BARE}")
+            # A registry error on one image must not skip the other images.
+            if ! source_digest=$(crane digest "${image}:${SOURCE}") ||
+              ! bare_digest=$(crane digest "${image}:${BARE}"); then
+              echo "::error::Cannot read digests for ${image}. Skipping ${TARGET}."
+              failed=1
+              continue
+            fi
             # a newer release moved X.Y.Z, so leave vX.Y.Z to that run
             if [ "$source_digest" != "$bare_digest" ]; then
               echo "::warning::${image}:${BARE} is ${bare_digest}, not ${SOURCE} (${source_digest}). Skipping ${TARGET}."
               continue
             fi
-            crane tag "${image}:${SOURCE}" "$TARGET"
+            if ! crane tag "${image}:${SOURCE}" "$TARGET"; then
+              echo "::error::Cannot tag ${image}:${TARGET}."
+              failed=1
+              continue
+            fi
             echo "${image}:${TARGET} -> ${source_digest}"
           done
+          exit "$failed"

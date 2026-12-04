@@ -1,3 +1,12 @@
 {
-  "extends": ["github>klutchell/renovate-config"]
+  "extends": ["github>klutchell/renovate-config"],
+  "packageRules": [
+    {
+      "description": "A merged alpine bump publishes a release with no human step. Wait 3 days after a digest push, so a bad or compromised upstream push can be caught first. The preset sets no release age for digests. Alpine digest pushes come weeks apart, so the wait does not hold the update back for good.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["alpine"],
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "minimumReleaseAge": "3 days"
+    }
+  ]
 }

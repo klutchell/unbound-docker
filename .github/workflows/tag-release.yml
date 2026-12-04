@@ -1,13 +1,14 @@
 name: Tag Unbound release
 
-# Tags vX.Y.Z+YYYYMMDD on the content commit. Flowzone publishes vX.Y.Z-YYYYMMDD,
-# X.Y.Z and latest from that tag, then retag-release.yml adds vX.Y.Z.
+# This workflow tags vX.Y.Z+YYYYMMDDHHMMSS on the content commit. Flowzone publishes
+# vX.Y.Z-YYYYMMDDHHMMSS, X.Y.Z and latest from that tag. Then retag-release.yml adds vX.Y.Z.
 #
 # Triggers:
-# - a merged PR that changes UNBOUND_VERSION (new release)
-# - a merged PR that changes `FROM alpine` (rebuild)
-# - Run workflow on main (rebuild for a package fix between Alpine point releases)
-# - a schedule on the 1st and 15th of each month (rebuild for Alpine package fixes)
+# - a merged PR that changes UNBOUND_VERSION or UNBOUND_SHA256 (new source)
+# - a merged PR that changes `FROM alpine` (Alpine rebuild)
+# - Run workflow on main (manual republish of the last PR build)
+#
+# A merged PR from a fork gets no secrets, so this workflow skips it. Use Run workflow instead.
 
 on:
   pull_request:
@@ -15,9 +16,6 @@ on:
     branches: [main]
     paths: [Dockerfile]
   workflow_dispatch:
-  schedule:
-    # GitHub cron cannot count "every 2 weeks", so run on the 1st and 15th.
-    - cron: "0 6 1,15 * *"
 
 permissions:
   contents: read
@@ -27,7 +25,6 @@ jobs:
   tag:
     if: |
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      github.event_name == 'schedule' ||
       github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
     steps:
@@ -42,29 +39,38 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT_NAME" != "pull_request" ]; then
+          echo "stamp=$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "tag=true" >> "$GITHUB_OUTPUT"
-            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+            echo "source_changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "::notice::PR is from fork ${HEAD_REPO}, which gets no secrets. Use Run workflow on main to tag it."
+            echo "tag=false" >> "$GITHUB_OUTPUT"
+            echo "source_changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           diff=$(git diff "${MERGE_SHA}^1" "${MERGE_SHA}" -- Dockerfile)
-          if grep -qE '^[+-]ARG UNBOUND_VERSION=' <<< "$diff"; then
+          if grep -qE '^[+-]ARG UNBOUND_(VERSION|SHA256)=' <<< "$diff"; then
             echo "tag=true" >> "$GITHUB_OUTPUT"
-            echo "version_changed=true" >> "$GITHUB_OUTPUT"
+            echo "source_changed=true" >> "$GITHUB_OUTPUT"
           elif grep -qE '^[+-]FROM alpine:' <<< "$diff"; then
             echo "tag=true" >> "$GITHUB_OUTPUT"
-            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+            echo "source_changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "tag=false" >> "$GITHUB_OUTPUT"
-            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+            echo "source_changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Verify only expected files changed
-        if: startsWith(github.event.pull_request.head.ref, 'bump/unbound-')
+        if: steps.decide.outputs.source_changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -88,7 +94,7 @@ jobs:
           sha: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
 
       - name: Re-verify SHA256
-        if: steps.decide.outputs.version_changed == 'true'
+        if: steps.decide.outputs.source_changed == 'true'
         env:
           CONTENT_SHA: ${{ steps.commit.outputs.sha }}
           VERSION: ${{ steps.commit.outputs.version }}
@@ -115,5 +121,5 @@ jobs:
         uses: ./.github/actions/create-tag
         with:
           token: ${{ steps.app-token.outputs.token }}
-          tag: v${{ steps.commit.outputs.version }}+${{ steps.decide.outputs.date }}
+          tag: v${{ steps.commit.outputs.version }}+${{ steps.decide.outputs.stamp }}
           sha: ${{ steps.commit.outputs.sha }}
