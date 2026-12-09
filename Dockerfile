@@ -64,9 +64,9 @@ FROM build-base AS unbound
 
 WORKDIR /src
 
-ARG UNBOUND_VERSION=1.26.2
-# https://nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz.sha256
-ARG UNBOUND_SHA256="d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7"
+ARG UNBOUND_VERSION=1.26.3
+# https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz.sha256
+ARG UNBOUND_SHA256="9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04"
 
 ADD https://nlnetlabs.nl/downloads/unbound/unbound-${UNBOUND_VERSION}.tar.gz unbound.tar.gz
 
