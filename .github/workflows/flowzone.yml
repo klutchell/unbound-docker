@@ -12,7 +12,7 @@ on:
 jobs:
   flowzone:
     name: Flowzone
-    uses: product-os/flowzone/.github/workflows/flowzone.yml@d445d7b43740300ca02263bb8b87935cdb005c9e # v23.4.103
+    uses: product-os/flowzone/.github/workflows/flowzone.yml@5477565d0e9bea5a2ac4ba27c00e1367b0a0e931 # v23.4.104
     secrets:
       GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
       DOCKERHUB_USER: ${{ secrets.DOCKER_REGISTRY_USER }}
