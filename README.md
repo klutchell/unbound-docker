@@ -59,6 +59,14 @@ cachedb:
 
 Files must be readable by user/group `101:102` or world.
 
+### Optional: Log queries with dnstap
+
+Unbound can stream queries and responses to a
+[dnstap](https://dnstap.info/) collector. Copy
+[dnstap.conf.example](https://github.com/klutchell/unbound-docker/blob/main/rootfs_overlay/etc/unbound/custom.conf.d/dnstap.conf.example)
+to `dnstap.conf` in your custom configuration directory, set `dnstap-ip` to the
+address of your collector and restart.
+
 ### Optional: Reload configuration without restarting
 
 Unbound reloads its configuration on `SIGHUP`.

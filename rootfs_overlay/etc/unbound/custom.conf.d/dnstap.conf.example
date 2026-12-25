@@ -1,0 +1,9 @@
+# Send client queries and responses to a dnstap collector.
+# Replace dnstap-ip with the address and port your collector listens on.
+# https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html#dnstap-logging-options
+dnstap:
+	dnstap-enable: yes
+	dnstap-ip: "192.0.2.10@6000"
+	dnstap-tls: no
+	dnstap-log-client-query-messages: yes
+	dnstap-log-client-response-messages: yes

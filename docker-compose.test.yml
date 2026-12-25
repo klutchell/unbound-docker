@@ -40,6 +40,9 @@ services:
 
         docker exec $${server_id} unbound -V
         docker exec $${server_id} unbound-checkconf
+        docker exec $${server_id} unbound-checkconf /etc/unbound/custom.conf.d/dnstap.conf.example
+        # unbound-checkconf accepts dnstap options even if dnstap is not built in
+        docker exec $${server_id} unbound -V | grep -e '--enable-dnstap'
         docker exec $${server_id} unbound-anchor -v
         docker exec $${server_id} drill -v
 
