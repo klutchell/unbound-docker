@@ -24,7 +24,7 @@ repos:
     -   id: actionlint
 
 -   repo: https://github.com/hadolint/hadolint
-    rev: v2.16.1
+    rev: v2.17.0
     hooks:
     -   id: hadolint-docker
         # The upstream entry is untagged, so `rev` alone pins no image.
